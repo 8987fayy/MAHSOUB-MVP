@@ -1,0 +1,362 @@
+diff --git a/public/sw.js b/public/sw.js
+index 6cd460a..1bdda46 100644
+--- a/public/sw.js
++++ b/public/sw.js
+@@ -1,4 +1,4 @@
+-const C='mahsoub-v2';
++const C='mahsoub-v3';
+ self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['/','/logo.png','/icon-192.png','/icon-512.png'])));self.skipWaiting()});
+ self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('mahsoub-')&&x!==C).map(x=>caches.delete(x)))));self.clients.claim()});
+ self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==self.location.origin||u.pathname.startsWith('/api/'))return;
+diff --git a/src/App.tsx b/src/App.tsx
+index a61413a..7ec6cda 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -1,5 +1,6 @@
+ import { useCallback, useEffect, useState } from 'react'
+ import { useApp } from './context'
++import { Icon } from './components/Icon'
+ import { Logo } from './components/ui'
+ import Auth from './pages/Auth'
+ import Home from './pages/Home'
+@@ -10,7 +11,7 @@ import Academy from './pages/Academy'
+ import Plans from './pages/Plans'
+ import type { Claim, Plan, Purchase } from './types'
+ export interface Data { purchases: Purchase[]; claims: Claim[]; progress: string[]; plan: Plan; refresh: () => void }
+-const TABS = [['home', '🏠'], ['track', '📍'], ['protect', '🛡️'], ['ai', '🤖'], ['academy', '🎓']] as const
++const TABS = [['home', 'home'], ['track', 'track'], ['protect', 'protect'], ['ai', 'ai'], ['academy', 'academy']] as const
+ export default function App() {
+   const { mode, store, tr, lang, setLang, signOut, ready, startDemo } = useApp()
+   const [tab, setTab] = useState<string>('home')
+@@ -25,29 +26,30 @@ export default function App() {
+   useEffect(() => { const i = setInterval(() => tick(x => x + 1), 15000); return () => clearInterval(i) }, [])
+   if (!ready) return <div className="p-10 text-center text-brand">{tr('loading')}</div>
+   if (mode === 'none' || !store) return <Auth openAcademy={() => { setTab("academy"); startDemo() }} />
++  const navigate = (t: string) => { setTab(t); window.scrollTo(0, 0) }
+   const data: Data = { ...d, refresh }
+   return (
+-    <div className="max-w-md mx-auto min-h-full flex flex-col bg-brand-light">
+-      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur px-4 py-3 flex items-center justify-between border-b border-blue-100 noprint">
+-        <Logo size={34} />
++    <div className="app-shell">
++      <header className="app-header noprint">
++        <Logo size={40} />
+         <div className="flex items-center gap-3 text-sm font-semibold text-brand">
+-          <button onClick={() => setTab('plans')}>💎 {tr(d.plan === 'free' ? 'free' : d.plan)}</button>
++          <button className="header-plan" onClick={() => navigate('plans')}><Icon name="member" size={18} /> {tr(d.plan === 'free' ? 'free' : d.plan)}</button>
+           <button onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>{tr('lang')}</button>
+-          <button onClick={signOut} aria-label={tr('logout')}>⎋</button>
++          <button onClick={signOut} aria-label={tr('logout')}><Icon name="logout" size={19} /></button>
+         </div>
+       </header>
+-      {mode === 'demo' && <div className="bg-amber-100 text-amber-800 text-xs text-center py-1 noprint">{tr('demoBanner')}</div>}
++      {mode === 'demo' && <div className="demo-strip noprint">{tr('demoBanner')}</div>}
+       {err && <div className="bg-red-100 text-red-700 text-xs text-center py-1">{err}</div>}
+-      <main className="flex-1 p-4 pb-28">
+-        {tab === 'home' && <Home d={data} go={setTab} />}
++      <main className="app-main">
++        {tab === 'home' && <Home d={data} go={navigate} />}
+         {tab === 'track' && <Track d={data} />}
+-        {tab === 'protect' && <Protect d={data} go={setTab} />}
+-        {tab === 'ai' && <AI d={data} go={setTab} />}
++        {tab === 'protect' && <Protect d={data} go={navigate} />}
++        {tab === 'ai' && <AI d={data} go={navigate} />}
+         {tab === 'academy' && <Academy d={data} />}
+-        {tab === 'plans' && <Plans d={data} back={() => setTab('home')} />}
++        {tab === 'plans' && <Plans d={data} back={() => navigate('home')} />}
+       </main>
+-      <nav className="fixed bottom-0 inset-x-0 z-30 noprint"><div className="max-w-md mx-auto bg-white border-t border-blue-100 grid grid-cols-5 pb-[env(safe-area-inset-bottom)]">
+-        {TABS.map(([t, i]) => <button key={t} onClick={() => setTab(t)} className={`py-2 flex flex-col items-center text-xs font-semibold ${tab === t ? 'text-brand' : 'text-slate-400'}`}><span className={`text-xl ${tab === t ? '' : 'grayscale opacity-60'}`}>{i}</span>{tr(t)}</button>)}
++      <nav className="app-nav noprint"><div className="nav-inner">
++        {TABS.map(([t, i]) => <button key={t} onClick={() => navigate(t)} aria-current={tab === t ? "page" : undefined} className={`nav-item ${tab === t ? 'is-active' : ''}`}><Icon name={i} />{tr(t)}</button>)}
+       </div></nav>
+     </div>
+   )
+diff --git a/src/academy.ts b/src/academy.ts
+index eead885..638bc87 100644
+--- a/src/academy.ts
++++ b/src/academy.ts
+@@ -1,16 +1,16 @@
+ export interface L { ar: string; en: string }
+ export interface Lesson { id: string; icon: string; title: L; points: L[]; quiz: { q: L; opts: L[]; correct: number }[] }
+ export const LESSONS: Lesson[] = [
+-  { id: 'safe', icon: '🛒', title: { en: 'Shop safely online', ar: 'تسوّق بأمان' },
++  { id: 'safe', icon: 'bag', title: { en: 'Shop safely online', ar: 'تسوّق بأمان' },
+     points: [{ en: 'Check seller reviews and a real contact address.', ar: 'تأكد من تقييمات البائع وعنوان تواصل حقيقي.' }, { en: 'Pay by card, not bank transfer to a stranger.', ar: 'ادفع بالبطاقة وليس بالتحويل لشخص غريب.' }, { en: 'Save receipts and order screenshots.', ar: 'احتفظ بالإيصالات ولقطات الشاشة.' }],
+     quiz: [{ q: { en: 'Safest way to pay a new seller?', ar: 'أأمن طريقة للدفع لبائع جديد؟' }, opts: [{ en: 'Card payment', ar: 'بطاقة' }, { en: 'Bank transfer to a personal account', ar: 'تحويل لحساب شخصي' }, { en: 'Cash to a courier you never met', ar: 'كاش لمندوب مجهول' }], correct: 0 }, { q: { en: 'What should you keep?', ar: 'ماذا تحتفظ؟' }, opts: [{ en: 'Nothing', ar: 'لا شيء' }, { en: 'Receipts and screenshots', ar: 'الإيصالات ولقطات الشاشة' }, { en: 'Only the box', ar: 'العلبة فقط' }], correct: 1 }] },
+-  { id: 'rights', icon: '⚖️', title: { en: 'Your rights in Kuwait', ar: 'حقوقك في الكويت' },
++  { id: 'rights', icon: 'scale', title: { en: 'Your rights in Kuwait', ar: 'حقوقك في الكويت' },
+     points: [{ en: 'Kuwait Consumer Protection Law No. 39 of 2014 protects you.', ar: 'قانون حماية المستهلك رقم 39 لسنة 2014 يحميك.' }, { en: 'You have the right to clear information and to complain.', ar: 'لك الحق في معلومات واضحة وفي الشكوى.' }, { en: 'Complaints: Ministry of Commerce hotline 135.', ar: 'للشكاوى: وزارة التجارة والصناعة 135.' }],
+     quiz: [{ q: { en: 'Which hotline takes consumer complaints?', ar: 'أي رقم لشكاوى المستهلك؟' }, opts: [{ en: '135', ar: '135' }, { en: '112 only', ar: '112 فقط' }, { en: 'None exists', ar: 'لا يوجد' }], correct: 0 }, { q: { en: 'Which law protects consumers?', ar: 'أي قانون يحمي المستهلك؟' }, opts: [{ en: 'Law 39 of 2014', ar: 'قانون 39 لسنة 2014' }, { en: 'Traffic law', ar: 'قانون المرور' }, { en: 'No law', ar: 'لا يوجد' }], correct: 0 }] },
+-  { id: 'scams', icon: '🚨', title: { en: 'Spot scams', ar: 'اكشف الاحتيال' },
++  { id: 'scams', icon: 'alert', title: { en: 'Spot scams', ar: 'اكشف الاحتيال' },
+     points: [{ en: 'Prices that are too good to be true are a warning.', ar: 'الأسعار الرخيصة جداً علامة تحذير.' }, { en: 'Never share your OTP or card PIN.', ar: 'لا تشارك رمز OTP أو الرقم السري.' }, { en: 'Be careful with pressure to pay outside the platform.', ar: 'احذر من الضغط للدفع خارج المنصة.' }],
+     quiz: [{ q: { en: 'Someone asks for your OTP. You…', ar: 'أحد يطلب رمز OTP. أنت…' }, opts: [{ en: 'Share it quickly', ar: 'تشاركه بسرعة' }, { en: 'Never share it', ar: 'لا تشاركه أبداً' }, { en: 'Share half', ar: 'تشارك نصفه' }], correct: 1 }, { q: { en: 'A seller wants payment off the platform. This is…', ar: 'بائع يطلب الدفع خارج المنصة. هذا…' }, opts: [{ en: 'Normal', ar: 'عادي' }, { en: 'A red flag', ar: 'علامة خطر' }, { en: 'A discount', ar: 'خصم' }], correct: 1 }] },
+-  { id: 'refund', icon: '↩️', title: { en: 'Claim your refund', ar: 'استرجع فلوسك' },
++  { id: 'refund', icon: 'refund', title: { en: 'Claim your refund', ar: 'استرجع فلوسك' },
+     points: [{ en: 'Collect proof: order, payment, chat, photos.', ar: 'اجمع الإثباتات: الطلب، الدفع، المحادثة، الصور.' }, { en: 'Contact the seller first, in writing.', ar: 'تواصل مع البائع أولاً كتابياً.' }, { en: 'Then ask your bank for a dispute, or complain to the Ministry.', ar: 'ثم اطلب من بنكك نزاعاً، أو اشتكِ لوزارة التجارة.' }],
+     quiz: [{ q: { en: 'First step in a refund claim?', ar: 'أول خطوة للمطالبة؟' }, opts: [{ en: 'Contact the seller in writing', ar: 'مراسلة البائع كتابياً' }, { en: 'Delete the chat', ar: 'حذف المحادثة' }, { en: 'Wait a year', ar: 'الانتظار سنة' }], correct: 0 }, { q: { en: 'Best proof?', ar: 'أفضل إثبات؟' }, opts: [{ en: 'Memory only', ar: 'الذاكرة فقط' }, { en: 'Order, payment and photos', ar: 'الطلب والدفع والصور' }, { en: 'Nothing', ar: 'لا شيء' }], correct: 1 }] },
+ ]
+diff --git a/src/components/Icon.tsx b/src/components/Icon.tsx
+new file mode 100644
+index 0000000..cb3decc
+--- /dev/null
++++ b/src/components/Icon.tsx
+@@ -0,0 +1,25 @@
++import type { ReactNode } from 'react'
++const paths: Record<string, ReactNode> = {
++ home: <><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></>,
++ track: <><path d="m12 3 9 5-9 5-9-5 9-5Z M3 8v8l9 5 9-5V8 M12 13v8 M7.5 5.5l9 5"/></>,
++ protect: <><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></>,
++ ai: <><path d="M12 2v4m-7 5H3m18 0h-2M7 6h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><path d="M9 11h.01M15 11h.01M9 15h6"/></>,
++ academy: <><path d="m2 9 10-5 10 5-10 5-10-5Z M6 11v6c3 3 9 3 12 0v-6 M22 9v7"/></>,
++ bag: <><rect x="4" y="7" width="16" height="14" rx="2"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></>,
++ truck: <><path d="M3 5h12v12H3z M15 9h4l3 4v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></>,
++ claim: <><path d="M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h5"/></>,
++ wallet: <><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M21 10h-5a3 3 0 0 0 0 6h5 M16 13h.01"/></>,
++ plus: <path d="M12 5v14M5 12h14"/>,
++ member: <path d="m3 8 4-5h10l4 5-9 13L3 8h18M7 3l5 18 5-18"/>,
++ logout: <><path d="M10 4H4v16h6 M10 12h11m-4-4 4 4-4 4"/></>,
++ scale: <><path d="M12 3v18M5 21h14M4 7h16 M4 7l-3 7h6L4 7 M20 7l-3 7h6l-3-7"/></>,
++ alert: <><path d="M12 3 2 21h20L12 3Z M12 9v5m0 3h.01"/></>,
++ refund: <><path d="M9 9H4V4 M4 9a9 9 0 1 1 0 7"/><path d="M12 8v8m-2-6h4m-4 4h4"/></>,
++ award: <><circle cx="12" cy="8" r="5"/><path d="m8 12-2 9 6-3 6 3-2-9"/></>,
++ lock: <><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></>,
++ check: <><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></>,
++ calc: <><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2m4 0h2m-8 4h2m4 0h2m-8 3h2m4 0h2"/></>,
++ send: <><path d="m3 3 18 9-18 9 3-9-3-9Z M6 12h15"/></>,
++ arrow: <path d="M4 12h15m-6-6 6 6-6 6"/>,
++}
++export function Icon({name, size=22, className=''}:{name:string;size?:number;className?:string}) { return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={`mh-icon ${className}`}>{paths[name] || paths.claim}</svg> }
+diff --git a/src/components/ShipMap.tsx b/src/components/ShipMap.tsx
+index 218556b..dc725b7 100644
+--- a/src/components/ShipMap.tsx
++++ b/src/components/ShipMap.tsx
+@@ -1,7 +1,7 @@
+ import { useEffect, useRef } from 'react'
+ import L from 'leaflet'
+ import { KUWAIT, ORIGINS } from '../types'
+-const icon = (e: string) => L.divIcon({ html: `<div style="font-size:24px;line-height:24px">${e}</div>`, className: '', iconSize: [24, 24], iconAnchor: [12, 12] })
++const icon = (e: string) => L.divIcon({ html: `<div class="map-pin ${e}"><span></span></div>`, className: '', iconSize: [24, 24], iconAnchor: [12, 12] })
+ export default function ShipMap({ origin, frac }: { origin: string; frac: number }) {
+   const ref = useRef<HTMLDivElement>(null)
+   useEffect(() => {
+@@ -10,10 +10,10 @@ export default function ShipMap({ origin, frac }: { origin: string; frac: number
+     const map = L.map(ref.current, { zoomControl: false, attributionControl: true })
+     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors', maxZoom: 18 }).addTo(map)
+     L.polyline([o, KUWAIT], { color: '#0D47D9', weight: 3, dashArray: '6 8' }).addTo(map)
+-    L.marker(o, { icon: icon('🏭') }).addTo(map)
+-    L.marker(KUWAIT, { icon: icon('🏠') }).addTo(map)
++    L.marker(o, { icon: icon('origin') }).addTo(map)
++    L.marker(KUWAIT, { icon: icon('destination') }).addTo(map)
+     const pos: [number, number] = [o[0] + (KUWAIT[0] - o[0]) * frac, o[1] + (KUWAIT[1] - o[1]) * frac]
+-    L.marker(pos, { icon: icon('📦') }).addTo(map)
++    L.marker(pos, { icon: icon('shipment') }).addTo(map)
+     map.fitBounds(L.latLngBounds([o, KUWAIT]), { padding: [30, 30] })
+     setTimeout(() => map.invalidateSize(), 100)
+     return () => { map.remove() }
+diff --git a/src/components/ui.tsx b/src/components/ui.tsx
+index 4e0a549..9510202 100644
+--- a/src/components/ui.tsx
++++ b/src/components/ui.tsx
+@@ -1,3 +1,4 @@
++import { Icon } from './Icon'
+ import { ReactNode } from 'react'
+ import { useApp } from '../context'
+ export const Logo = ({ size = 40, text = true }: { size?: number; text?: boolean }) => (
+@@ -5,7 +6,7 @@ export const Logo = ({ size = 40, text = true }: { size?: number; text?: boolean
+ )
+ export const Sim = () => { const { tr } = useApp(); return <span className="sim">{tr('simulated')}</span> }
+ export const Stat = ({ icon, label, value }: { icon: string; label: string; value: ReactNode }) => (
+-  <div className="card flex flex-col gap-1"><span className="text-2xl">{icon}</span><span className="text-2xl font-bold text-brand">{value}</span><span className="text-xs text-slate-500">{label}</span></div>
++  <div className="card stat-card"><span className="icon-tile"><Icon name={icon} /></span><div><span className="stat-label">{label}</span><span className="stat-value">{value}</span></div></div>
+ )
+ export const Modal = ({ children, onClose }: { children: ReactNode; onClose: () => void }) => (
+   <div className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center" onClick={onClose}><div className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-auto" onClick={e => e.stopPropagation()}>{children}</div></div>
+diff --git a/src/index.css b/src/index.css
+index 0f2565d..f349a40 100644
+--- a/src/index.css
++++ b/src/index.css
+@@ -7,3 +7,14 @@ html,body,#root{height:100%} body{background:#EAF2FF;color:#0b1b3d;-webkit-tap-h
+ .inp{@apply w-full rounded-xl border border-blue-200 bg-white px-3 py-3 outline-none focus:border-brand}
+ .sim{@apply inline-block text-[10px] font-bold uppercase tracking-wide bg-amber-100 text-amber-800 rounded-full px-2 py-0.5}
+ @media print{.noprint{display:none!important} body{background:#fff}}
++
++/* MAHSOUB — consistent responsive design system */
++:root{font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#142541;background:#f5f7fb;font-synthesis:none}
++body{background:#f5f7fb;color:#142541} button,input,select,textarea{font:inherit} button{cursor:pointer} button:disabled{cursor:not-allowed} button:focus-visible,a:focus-visible{outline:3px solid #84b5ff;outline-offset:3px}
++.mh-icon{display:inline-block;vertical-align:middle;flex:none} h1,h2{letter-spacing:-.025em} [dir=rtl] h1,[dir=rtl] h2{letter-spacing:0}
++.card{border:1px solid #e3e9f3;border-radius:16px;box-shadow:none;padding:18px} .btn,.btn-o{border-radius:11px;min-height:44px;font-size:14px} .btn{background:#0d47d9} .btn-o{border-color:#cbd9f5} .inp{border-color:#dbe3ef;border-radius:11px;min-height:44px;font-size:16px;padding:10px 12px} .inp:focus{box-shadow:0 0 0 3px #e3edff} .sim{letter-spacing:0}
++.app-shell{min-height:100dvh;max-width:1440px;margin:auto;background:#f5f7fb;display:flex;flex-direction:column}.app-header{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 20px;background:#fff;border-bottom:1px solid #e3e9f3}.app-header button{min-height:38px;padding:4px}.header-plan{display:inline-flex;align-items:center;gap:5px;background:#edf3ff;border-radius:9px;padding:7px 10px!important}.demo-strip{color:#435875;background:#eaf2ff;padding:7px 18px;text-align:center;font-size:12px}.app-main{width:100%;max-width:1000px;margin-inline:auto;padding:22px 18px calc(100px + env(safe-area-inset-bottom));flex:1;min-width:0}.app-main h1 .mh-icon,.app-main h2 .mh-icon{color:#0d47d9;margin-inline-end:5px}.app-nav{position:fixed;bottom:0;inset-inline:0;z-index:30;background:#fff;border-top:1px solid #e3e9f3;padding-bottom:env(safe-area-inset-bottom)}.nav-inner{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:720px;margin:auto;padding:7px 8px;gap:5px}.nav-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border-radius:11px;color:#66768b;padding:9px 4px;font-size:11px;font-weight:600;min-height:54px}.nav-item.is-active{color:#0d47d9;background:#eaf2ff}.welcome-row{display:flex;align-items:center;justify-content:space-between;gap:12px}.welcome-row h1{font-size:28px;font-weight:750;margin-top:3px}.welcome-row .btn{font-size:12px;padding:10px 12px}.balance-card{background:#0d47d9;color:#fff;border-radius:20px;padding:24px;position:relative;overflow:hidden}.balance-top{display:flex;align-items:center;justify-content:space-between;color:#e2ebff;font-size:14px}.balance-value{font-size:clamp(32px,5vw,48px);font-weight:750;letter-spacing:-.045em;line-height:1.3;font-variant-numeric:tabular-nums;margin:12px 0}.balance-value small{font-size:15px;letter-spacing:0;font-weight:600}.balance-card p{color:#e2ebff;font-size:13px}.stats-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.stat-card{display:flex;flex-direction:column;gap:12px;padding:14px;min-width:0}.stat-label{display:block;font-size:12px;color:#64748b;line-height:1.4}.stat-value{display:block;font-size:25px;font-weight:750;color:#142541;margin-top:4px;font-variant-numeric:tabular-nums}.icon-tile{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:12px;background:#edf3ff;color:#0d47d9;flex:none}.quick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.quick-action{display:flex;flex-direction:column;align-items:center;gap:9px;padding:12px 4px;color:#253854;font-size:12px;font-weight:600;line-height:1.35;min-width:0}.quick-action:hover{background:#eaf2ff;border-radius:12px}.quick-action .icon-tile{width:50px;height:50px;background:#fff;border:1px solid #dce6f6}.ai-layout{display:flex;flex-direction:column;min-height:400px;height:calc(100dvh - 220px);gap:12px}.ai-messages{flex:1;min-height:0;overflow:auto}.ai-composer{display:flex;gap:10px;flex-shrink:0;background:#fff;padding:8px;border:1px solid #e3e9f3;border-radius:14px}.ai-composer .inp{border:0;min-width:0}.ai-composer .btn{padding:10px 14px}.auth-layout{min-height:100dvh;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px;max-width:440px;margin:auto;padding:28px}.map-pin{display:grid;place-items:center;background:white;border:2px solid #0d47d9;border-radius:50%;width:24px;height:24px}.map-pin span{background:#0d47d9;width:8px;height:8px;border-radius:50%}.map-pin.shipment{background:#0d47d9}.map-pin.shipment span{background:white}
++@media(min-width:700px){.app-header{padding:16px 32px}.app-main{padding:30px 32px 110px}.stat-card{flex-direction:row;align-items:center;padding:20px}.quick-action{font-size:14px}.card{padding:22px}.welcome-row h1{font-size:34px}}
++@media(min-width:1024px){.app-shell{display:grid;grid-template-columns:220px minmax(0,1fr);grid-template-rows:auto auto 1fr;min-height:100dvh}.app-header{grid-column:1/-1;grid-row:1}.demo-strip{grid-column:2;grid-row:2;text-align:start}.app-main{grid-column:2;grid-row:3;padding:32px 44px 40px}.app-nav{position:sticky;top:80px;bottom:auto;align-self:start;grid-column:1;grid-row:2/4;border:0;background:transparent;padding:26px 14px}.nav-inner{display:flex;flex-direction:column;gap:7px;padding:0}.nav-item{flex-direction:row;justify-content:flex-start;gap:12px;padding:13px 16px;font-size:14px}.ai-layout{height:calc(100dvh - 175px)}.quick-action{flex-direction:row;justify-content:flex-start;padding:14px;background:#fff;border:1px solid #e3e9f3;border-radius:14px}.quick-action .icon-tile{width:38px;height:38px;border:0;background:#edf3ff}}
++@media(max-width:360px){.app-header{padding-inline:12px}.app-header img{max-width:120px}.app-main{padding-inline:12px}.stat-card{padding:10px}.stat-label{font-size:11px}.quick-action{font-size:11px}}
++@media print{.app-shell{display:block}.app-main{padding:0}.app-nav,.app-header,.demo-strip{display:none!important}}
+diff --git a/src/pages/AI.tsx b/src/pages/AI.tsx
+index bc4e744..cd2e2cb 100644
+--- a/src/pages/AI.tsx
++++ b/src/pages/AI.tsx
+@@ -1,3 +1,4 @@
++import { Icon } from '../components/Icon'
+ import { useEffect, useRef, useState } from 'react'
+ import { useApp } from '../context'
+ import type { Data } from '../App'
+@@ -23,9 +24,9 @@ export default function AI({ d, go }: { d: Data; go: (t: string) => void }) {
+   }
+   const chips = lang === 'ar' ? ['وش حقوقي لو وصلني منتج تالف؟', 'كيف أتأكد أن المتجر آمن؟', 'كيف أقدم شكوى؟'] : ['My item arrived damaged. What are my rights?', 'How do I know a store is safe?', 'How do I file a complaint?']
+   return (
+-    <div className="flex flex-col h-[calc(100vh-11rem)]">
+-      <h1 className="text-xl font-bold mb-2">🤖 {tr('ai')}</h1>
+-      <div className="flex-1 overflow-auto space-y-2 pb-2">
++    <div className="ai-layout">
++      <h1 className="text-xl font-bold mb-2"><Icon name="ai" size={20} /> {tr('ai')}</h1>
++      <div className="ai-messages space-y-3">
+         {msgs.length === 0 && <><div className="card text-sm">{tr('aiHello')}</div><div className="flex flex-wrap gap-2">{chips.map(c => <button key={c} className="text-xs bg-white border border-blue-200 text-brand rounded-full px-3 py-2" onClick={() => setQ(c)}>{c}</button>)}</div></>}
+         {msgs.map((m, i) => <div key={i} className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm whitespace-pre-wrap ${m.role === 'user' ? 'bg-brand text-white ms-auto' : 'bg-white border border-blue-100'}`}>{m.content}</div>)}
+         {busy && <div className="bg-white rounded-2xl px-4 py-3 text-sm w-16 border border-blue-100">…</div>}
+@@ -33,7 +34,7 @@ export default function AI({ d, go }: { d: Data; go: (t: string) => void }) {
+       </div>
+       {note && <p className="text-sm text-amber-700">{note} <button className="underline font-semibold" onClick={() => go('plans')}>{tr('upgrade')}</button></p>}
+       <p className="text-[11px] text-slate-500 mb-1">{tr('aiNote')}</p>
+-      <div className="flex gap-2"><input className="inp" value={q} placeholder={tr('askAI')} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && send()} /><button className="btn" disabled={busy} onClick={send}>➤</button></div>
++      <div className="ai-composer"><input className="inp" value={q} placeholder={tr('askAI')} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && send()} /><button className="btn" disabled={busy || !q.trim()} aria-label={tr("send")} onClick={send}><Icon name="send" size={20} /></button></div>
+     </div>
+   )
+ }
+diff --git a/src/pages/Academy.tsx b/src/pages/Academy.tsx
+index ad070be..8c8b104 100644
+--- a/src/pages/Academy.tsx
++++ b/src/pages/Academy.tsx
+@@ -1,3 +1,4 @@
++import { Icon } from '../components/Icon'
+ import { useState } from 'react'
+ import { useApp } from '../context'
+ import { LESSONS, Lesson } from '../academy'
+@@ -22,18 +23,18 @@ export default function Academy({ d }: { d: Data }) {
+     const q = step >= 0 && step < cur.quiz.length ? cur.quiz[step] : null
+     return (
+       <div className="space-y-3"><button className="text-brand font-semibold" onClick={() => setCur(null)}>← {tr('back')}</button>
+-        <div className="card space-y-3"><h1 className="text-xl font-bold">{cur.icon} {cur.title[lang]}</h1>
++        <div className="card space-y-3"><h1 className="text-xl font-bold"><Icon name={cur.icon} /> {cur.title[lang]}</h1>
+           {step === -1 && <><ul className="space-y-3">{cur.points.map((p, i) => <li key={i} className="flex gap-3"><span className="text-brand font-bold">{i + 1}</span><span>{p[lang]}</span></li>)}</ul><button className="btn w-full" onClick={() => setStep(0)}>{tr('quiz')} →</button></>}
+           {q && <><p className="font-semibold">{q.q[lang]}</p><div className="space-y-2">{q.opts.map((o, i) => <button key={i} className="w-full text-start rounded-xl border border-blue-200 px-4 py-3 hover:bg-brand-light active:scale-[.99]" onClick={() => { const a = [...ans, i]; setAns(a); if (step + 1 >= cur.quiz.length) { setStep(step + 1); finish(a) } else setStep(step + 1) }}>{o[lang]}</button>)}</div></>}
+-          {done !== null && <div className="text-center space-y-3"><div className="text-5xl">{done ? '🎉' : '🤔'}</div><p className="font-semibold">{done ? tr('passMsg') : tr('failMsg')}</p>{done ? <button className="btn w-full" onClick={() => setCur(null)}>{tr('back')}</button> : <button className="btn w-full" onClick={() => open(cur)}>{tr('retry')}</button>}</div>}
++          {done !== null && <div className="text-center space-y-3"><div className="text-5xl"><Icon name={done ? "check" : "alert"} size={44} /></div><p className="font-semibold">{done ? tr('passMsg') : tr('failMsg')}</p>{done ? <button className="btn w-full" onClick={() => setCur(null)}>{tr('back')}</button> : <button className="btn w-full" onClick={() => open(cur)}>{tr('retry')}</button>}</div>}
+         </div></div>
+     )
+   }
+   return (
+-    <div className="space-y-3"><div className="flex justify-between items-center"><h1 className="text-xl font-bold">🎓 {tr('academy')}</h1><span className="text-xs font-bold bg-green-100 text-green-700 rounded-full px-3 py-1">{tr('free')}</span></div>
++    <div className="space-y-3"><div className="flex justify-between items-center"><h1 className="text-xl font-bold"><Icon name="academy" size={20} /> {tr('academy')}</h1><span className="text-xs font-bold bg-green-100 text-green-700 rounded-full px-3 py-1">{tr('free')}</span></div>
+       <div className="card"><div className="flex justify-between text-sm font-semibold"><span>{tr('progress')}</span><span className="text-brand">{pct}%</span></div><div className="h-2 bg-brand-light rounded-full mt-2"><div className="h-2 bg-brand rounded-full transition-all" style={{ width: `${pct}%` }} /></div></div>
+-      {LESSONS.map(l => <button key={l.id} className="card w-full flex items-center gap-3 text-start active:scale-[.99]" onClick={() => open(l)}><span className="text-3xl">{l.icon}</span><span className="flex-1 font-semibold">{l.title[lang]}</span>{d.progress.includes(l.id) ? <span className="text-green-600 text-sm font-bold">✓ {tr('passed')}</span> : <span className="text-brand">→</span>}</button>)}
+-      <div className="card space-y-2"><h2 className="font-bold">🏅 {tr('certificate')}</h2>{all ? <><input className="inp" placeholder={tr('name')} value={name} onChange={e => setName(e.target.value)} /><button className="btn w-full" onClick={() => setCert(true)}>{tr('certificate')}</button></> : <p className="text-sm text-slate-500">🔒 {tr('certLocked')}</p>}</div>
++      {LESSONS.map(l => <button key={l.id} className="card w-full flex items-center gap-3 text-start active:scale-[.99]" onClick={() => open(l)}><span className="icon-tile"><Icon name={l.icon}/></span><span className="flex-1 font-semibold">{l.title[lang]}</span>{d.progress.includes(l.id) ? <span className="text-green-600 text-sm font-bold">✓ {tr('passed')}</span> : <span className="text-brand">→</span>}</button>)}
++      <div className="card space-y-2"><h2 className="font-bold"><Icon name="award" size={20} /> {tr('certificate')}</h2>{all ? <><input className="inp" placeholder={tr('name')} value={name} onChange={e => setName(e.target.value)} /><button className="btn w-full" onClick={() => setCert(true)}>{tr('certificate')}</button></> : <p className="text-sm text-slate-500"><Icon name="lock" size={20} /> {tr('certLocked')}</p>}</div>
+     </div>
+   )
+ }
+diff --git a/src/pages/Auth.tsx b/src/pages/Auth.tsx
+index 455b5b9..0772c4b 100644
+--- a/src/pages/Auth.tsx
++++ b/src/pages/Auth.tsx
+@@ -15,9 +15,9 @@ export default function Auth({ openAcademy }: { openAcademy: () => void }) {
+     else if (reg && !r.data.session) setMsg(tr('checkEmail'))
+   }
+   return (
+-    <div className="min-h-full flex flex-col items-center justify-center p-6 gap-6 max-w-md mx-auto">
++    <div className="auth-layout">
+       <button className="self-end text-sm font-semibold text-brand" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>{tr('lang')}</button>
+-      <Logo size={68} />
++      <Logo size={64} />
+       <div className="text-center"><p className="text-slate-600 mt-2">{tr('tagline')}</p></div>
+       <div className="card w-full space-y-3">
+         <Field label={tr('email')}><input className="inp" type="email" value={email} onChange={e => setEmail(e.target.value)} dir="ltr" /></Field>
+diff --git a/src/pages/Home.tsx b/src/pages/Home.tsx
+index cb5773c..4ee4834 100644
+--- a/src/pages/Home.tsx
++++ b/src/pages/Home.tsx
+@@ -1,4 +1,5 @@
+ import { useApp } from '../context'
++import { Icon } from '../components/Icon'
+ import { Stat, Sim } from '../components/ui'
+ import { fmt, isActive, stageKey, fraction } from '../shipment'
+ import type { Data } from '../App'
+@@ -8,17 +9,16 @@ export default function Home({ d, go }: { d: Data; go: (t: string) => void }) {
+   const total = d.purchases.reduce((s, p) => s + p.amount, 0)
+   const name = mode === 'user' ? email.split('@')[0] : ''
+   return (
+-    <div className="space-y-4">
+-      <div className="rounded-2xl bg-brand text-white p-5"><p className="opacity-80 text-sm">{tr('hello')} {name} 👋</p><p className="text-xl font-bold mt-1">{tr('tagline')}</p></div>
+-      <div className="grid grid-cols-2 gap-3">
+-        <Stat icon="🛍️" label={tr('purchases')} value={d.purchases.length} />
+-        <Stat icon="🚚" label={tr('shipments')} value={active.length} />
+-        <Stat icon="📄" label={tr('claims')} value={d.claims.length} />
+-        <Stat icon="💰" label={tr('spent')} value={<>{fmt(total)} <span className="text-xs">{tr('kwd')}</span></>} />
++    <div className="home-layout space-y-5">
++      <div className="welcome-row"><div><p className="text-sm text-slate-500">MAHSOUB</p><h1>{tr('hello')}{name ? `, ${name}` : ""}</h1></div><button className="btn" onClick={() => go("track")}><Icon name="plus" size={18}/>{tr("addPurchase")}</button></div><div className="balance-card"><div className="balance-top"><span>{tr("spent")}</span><Icon name="wallet" size={25}/></div><div className="balance-value">{fmt(total)} <small>{tr("kwd")}</small></div><p>{tr("tagline")}</p></div>
++      <div className="stats-grid">
++        <Stat icon="bag" label={tr('purchases')} value={d.purchases.length} />
++        <Stat icon="truck" label={tr('shipments')} value={active.length} />
++        <Stat icon="claim" label={tr('claims')} value={d.claims.length} />
+       </div>
+-      <div className="grid grid-cols-3 gap-3 text-center text-sm font-semibold">
+-        {[['track', '➕', 'addPurchase'], ['protect', '🛡️', 'calc'], ['academy', '🎓', 'academy']].map(([t, i, k]) => (
+-          <button key={t} className="card py-4 active:scale-95 transition" onClick={() => go(t)}><div className="text-2xl">{i}</div><div className="mt-1 text-brand text-xs">{tr(k)}</div></button>
++      <div className="quick-grid">
++        {[['track', 'track', 'track'], ['protect', 'protect', 'calc'], ['ai', 'ai', 'ai'], ['academy', 'academy', 'academy']].map(([t, i, k]) => (
++          <button key={t} className="quick-action" onClick={() => go(t)}><span className="icon-tile"><Icon name={i}/></span><span>{tr(k)}</span></button>
+         ))}
+       </div>
+       <div className="card space-y-3">
+diff --git a/src/pages/Plans.tsx b/src/pages/Plans.tsx
+index 7ef0a49..f0a3b4b 100644
+--- a/src/pages/Plans.tsx
++++ b/src/pages/Plans.tsx
+@@ -1,3 +1,4 @@
++import { Icon } from '../components/Icon'
+ import { useState } from 'react'
+ import { useApp } from '../context'
+ import { Modal, Sim } from '../components/ui'
+@@ -14,7 +15,7 @@ export default function Plans({ d, back }: { d: Data; back: () => void }) {
+   async function doPay() { setBusy(true); await new Promise(r => setTimeout(r, 1200)); await store!.setPlan(pay!); d.refresh(); setBusy(false); setOk(true) }
+   const close = () => { setPay(null); setOk(false); setCard('') }
+   return (
+-    <div className="space-y-3"><button className="text-brand font-semibold" onClick={back}>← {tr('back')}</button><div className="flex justify-between"><h1 className="text-xl font-bold">💎 {tr('plans')}</h1><Sim /></div>
++    <div className="space-y-3"><button className="text-brand font-semibold" onClick={back}>← {tr('back')}</button><div className="flex justify-between"><h1 className="text-xl font-bold"><Icon name="member" size={20} /> {tr('plans')}</h1><Sim /></div>
+       {PLANS.map(p => (
+         <div key={p.id} className={`card space-y-2 ${d.plan === p.id ? 'border-2 !border-brand' : ''}`}>
+           <div className="flex justify-between items-baseline"><h2 className="font-bold text-lg">{tr(p.id === 'free' ? 'free' : p.id)}</h2><div><span className="text-2xl font-bold text-brand">{p.price}</span> <span className="text-xs text-slate-500">{tr(p.unit)}</span></div></div>
+@@ -22,7 +23,7 @@ export default function Plans({ d, back }: { d: Data; back: () => void }) {
+           {d.plan === p.id ? <div className="text-center text-sm font-bold text-brand">{tr('current')}</div> : p.id !== 'free' && <button className="btn w-full" onClick={() => setPay(p.id)}>{tr('upgrade')}</button>}
+         </div>
+       ))}
+-      {pay && <Modal onClose={close}>{ok ? <div className="text-center space-y-3"><div className="text-5xl">✅</div><p className="font-semibold">{tr('paid')}</p><button className="btn w-full" onClick={close}>{tr('back')}</button></div> :
++      {pay && <Modal onClose={close}>{ok ? <div className="text-center space-y-3"><div className="text-5xl"><Icon name="check" size={20} /></div><p className="font-semibold">{tr('paid')}</p><button className="btn w-full" onClick={close}>{tr('back')}</button></div> :
+         <div className="space-y-3"><h2 className="font-bold text-lg">{tr('payTitle')} <Sim /></h2><p className="text-sm text-amber-700">{tr('payNote')}</p>
+           <input className="inp" dir="ltr" inputMode="numeric" placeholder={tr('cardNo')} value={card} onChange={e => setCard(e.target.value.replace(/\D/g, '').slice(0, 16))} />
+           <button className="btn w-full" disabled={busy} onClick={doPay}>{busy ? tr('loading') : `${tr('pay')} · ${pay === 'plus' ? '1.500' : '12.000'} ${tr('kwd')}`}</button></div>}</Modal>}
+diff --git a/src/pages/Protect.tsx b/src/pages/Protect.tsx
+index 185fad5..f54a64c 100644
+--- a/src/pages/Protect.tsx
++++ b/src/pages/Protect.tsx
+@@ -1,3 +1,4 @@
++import { Icon } from '../components/Icon'
+ import { useState } from 'react'
+ import { useApp } from '../context'
+ import { Field, Sim } from '../components/ui'
+@@ -18,12 +19,12 @@ export default function Protect({ d, go }: { d: Data; go: (t: string) => void })
+   return (
+     <div className="space-y-4">
+       <div className="flex justify-between items-center"><h1 className="text-xl font-bold">{tr('protect')}</h1><Sim /></div>
+-      <div className="card space-y-3"><h2 className="font-bold">🧮 {tr('calc')}</h2>
++      <div className="card space-y-3"><h2 className="font-bold"><Icon name="calc" size={20} /> {tr('calc')}</h2>
+         <Field label={tr('amount')}><input className="inp" type="number" min="0" value={amt} onChange={e => setAmt(e.target.value)} /></Field>
+         <div className="grid grid-cols-3 gap-2">{(Object.keys(OPT) as (keyof typeof OPT)[]).map(k => <button key={k} onClick={() => setLvl(k)} className={`rounded-xl py-3 text-sm font-semibold border ${lvl === k ? 'bg-brand text-white border-brand' : 'bg-white text-brand border-blue-200'}`}>{tr(k)}</button>)}</div>
+         <div className="grid grid-cols-2 gap-3 text-center"><div className="bg-brand-light rounded-xl p-3"><div className="text-xs text-slate-500">{tr('fee')}</div><div className="font-bold text-brand">{fmt(a * o.rate)} {tr('kwd')}</div></div><div className="bg-brand-light rounded-xl p-3"><div className="text-xs text-slate-500">{tr('upTo')}</div><div className="font-bold text-brand">{fmt(a * o.cover)} {tr('kwd')}</div></div></div>
+         <p className="text-xs text-slate-500">{tr('protectNote')}</p></div>
+-      <div className="card space-y-3"><h2 className="font-bold">📄 {tr('fileClaim')}</h2>
++      <div className="card space-y-3"><h2 className="font-bold"><Icon name="claim" size={20} /> {tr('fileClaim')}</h2>
+         <Field label={tr('purchase')}><select className="inp" value={pid} onChange={e => setPid(e.target.value)}><option value="">—</option>{d.purchases.map(p => <option key={p.id} value={p.id}>{p.item} ({p.store})</option>)}</select></Field>
+         <Field label={tr('reason')}><select className="inp" value={reason} onChange={e => setReason(e.target.value)}>{REASONS.map(r => <option key={r} value={r}>{tr(r)}</option>)}</select></Field>
+         <Field label={tr('details')}><textarea className="inp" rows={2} value={det} onChange={e => setDet(e.target.value)} /></Field>
