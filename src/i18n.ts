@@ -1,0 +1,36 @@
+export type Lang = 'ar' | 'en'
+const en: Record<string, string> = {
+  tagline: 'Your money. Your rights. Your protection.', home: 'Home', track: 'Track', protect: 'Protect', ai: 'AI', academy: 'Academy',
+  login: 'Log in', register: 'Create account', email: 'Email', password: 'Password', demo: 'Try the demo', or: 'or', logout: 'Log out',
+  noSupabase: 'Accounts need Supabase configured. Use the demo for now.', checkEmail: 'Check your email to confirm, then log in.',
+  hello: 'Hello', purchases: 'Purchases', shipments: 'Active shipments', claims: 'Claims', spent: 'Total spent', kwd: 'KWD',
+  addPurchase: 'Add purchase', store: 'Store', item: 'Item', amount: 'Amount (KWD)', carrier: 'Carrier', origin: 'Ships from', eta: 'Delivery (days)', save: 'Save', cancel: 'Cancel', delete: 'Delete',
+  simulated: 'Simulated', simNote: 'Tracking is simulated for demo purposes.', delivered: 'Delivered', ordered: 'Ordered', shipped: 'Shipped', transit: 'In transit', customs: 'Kuwait customs', outDel: 'Out for delivery',
+  noPurchases: 'No purchases yet', calc: 'Protection calculator', coverage: 'Coverage', basic: 'Basic', standard: 'Standard', premium: 'Premium', fee: 'Protection fee', upTo: 'Max refund', protectNote: 'Simulated coverage. No real money is insured or paid.',
+  fileClaim: 'File a claim', purchase: 'Purchase', reason: 'Reason', details: 'Details', submit: 'Submit claim', claimStatus: 'Claim status',
+  submitted: 'Submitted', review: 'Under review', approved: 'Approved (simulated)', r_late: 'Late delivery', r_wrong: 'Wrong item', r_damaged: 'Damaged', r_notrec: 'Not received', r_fraud: 'Suspected fraud',
+  limitClaims: 'Free plan allows 2 claims. Upgrade for unlimited.', limitAI: 'Free plan: 5 AI messages per day. Upgrade for unlimited.',
+  askAI: 'Ask about your rights…', send: 'Send', aiHello: 'Ask me about online shopping safety and consumer rights in Kuwait.', aiNote: 'Awareness only, not legal advice. Sources: Law 39/2014, MOCI (135).', aiErr: 'AI is unavailable right now. Try again later.',
+  lessons: 'Lessons', quiz: 'Quiz', start: 'Start', next: 'Next', retry: 'Try again', passed: 'Passed', passMsg: 'Great! Lesson completed.', failMsg: 'Not quite. Review and retry.', progress: 'Progress', certificate: 'Certificate', certLocked: 'Complete all lessons to unlock', certTitle: 'Certificate of Completion', certText: 'has completed MAHSOUB Academy: Smart & Protected Online Shopping', name: 'Your name', print: 'Print / Save PDF', free: 'Free',
+  plans: 'Membership', plus: 'Plus', annual: 'Annual', perMonth: 'KWD / month', perYear: 'KWD / year', current: 'Current plan', upgrade: 'Upgrade', payTitle: 'Simulated payment', payNote: 'Demo only. Do not enter a real card. No money is charged.', cardNo: 'Card number', pay: 'Pay (simulated)', paid: 'Upgrade complete (simulated)',
+  f_track: 'Track purchases', f_calc: 'Protection calculator', f_claims2: '2 claims', f_claimsU: 'Unlimited claims', f_ai5: '5 AI messages/day', f_aiU: 'Unlimited AI', f_acad: 'Free Academy', f_save: 'Save 6 KWD vs monthly',
+  demoBanner: 'Demo mode: data stays on this device.', back: 'Back', loading: 'Loading…', error: 'Something went wrong', lang: 'العربية',
+}
+const ar: Record<string, string> = {
+  tagline: 'فلوسك. حقوقك. حمايتك.', home: 'الرئيسية', track: 'تتبّع', protect: 'حماية', ai: 'مساعد', academy: 'الأكاديمية',
+  login: 'تسجيل الدخول', register: 'إنشاء حساب', email: 'البريد الإلكتروني', password: 'كلمة المرور', demo: 'جرّب النسخة التجريبية', or: 'أو', logout: 'تسجيل الخروج',
+  noSupabase: 'الحسابات تحتاج إعداد Supabase. استخدم التجربة حالياً.', checkEmail: 'تحقق من بريدك للتأكيد ثم سجّل الدخول.',
+  hello: 'هلا', purchases: 'المشتريات', shipments: 'شحنات نشطة', claims: 'المطالبات', spent: 'إجمالي المصروف', kwd: 'د.ك',
+  addPurchase: 'إضافة مشتريات', store: 'المتجر', item: 'المنتج', amount: 'المبلغ (د.ك)', carrier: 'شركة الشحن', origin: 'الشحن من', eta: 'مدة التوصيل (أيام)', save: 'حفظ', cancel: 'إلغاء', delete: 'حذف',
+  simulated: 'محاكاة', simNote: 'التتبع محاكاة لأغراض العرض فقط.', delivered: 'تم التسليم', ordered: 'تم الطلب', shipped: 'تم الشحن', transit: 'في الطريق', customs: 'جمارك الكويت', outDel: 'خرج للتوصيل',
+  noPurchases: 'لا توجد مشتريات بعد', calc: 'حاسبة الحماية', coverage: 'التغطية', basic: 'أساسية', standard: 'قياسية', premium: 'مميزة', fee: 'رسوم الحماية', upTo: 'أقصى استرداد', protectNote: 'تغطية محاكاة. لا يتم تأمين أو دفع أي مبالغ حقيقية.',
+  fileClaim: 'تقديم مطالبة', purchase: 'الطلب', reason: 'السبب', details: 'التفاصيل', submit: 'إرسال المطالبة', claimStatus: 'حالة المطالبة',
+  submitted: 'تم الإرسال', review: 'قيد المراجعة', approved: 'مقبولة (محاكاة)', r_late: 'تأخر التوصيل', r_wrong: 'منتج خاطئ', r_damaged: 'تالف', r_notrec: 'لم يصل', r_fraud: 'اشتباه احتيال',
+  limitClaims: 'الخطة المجانية تسمح بمطالبتين. رقّي للاستخدام غير المحدود.', limitAI: 'الخطة المجانية: 5 رسائل يومياً. رقّي للاستخدام غير المحدود.',
+  askAI: 'اسأل عن حقوقك…', send: 'إرسال', aiHello: 'اسألني عن أمان التسوق الإلكتروني وحقوق المستهلك في الكويت.', aiNote: 'للتوعية فقط وليس استشارة قانونية. المصادر: قانون 39/2014، وزارة التجارة (135).', aiErr: 'المساعد غير متاح حالياً. حاول لاحقاً.',
+  lessons: 'الدروس', quiz: 'اختبار', start: 'ابدأ', next: 'التالي', retry: 'حاول مرة ثانية', passed: 'ناجح', passMsg: 'ممتاز! أكملت الدرس.', failMsg: 'ليس تماماً. راجع وأعد المحاولة.', progress: 'التقدم', certificate: 'الشهادة', certLocked: 'أكمل كل الدروس لفتح الشهادة', certTitle: 'شهادة إتمام', certText: 'أتم/ت أكاديمية محسوب: التسوق الإلكتروني الذكي والآمن', name: 'اسمك', print: 'طباعة / حفظ PDF', free: 'مجاني',
+  plans: 'العضوية', plus: 'بلس', annual: 'سنوية', perMonth: 'د.ك / شهر', perYear: 'د.ك / سنة', current: 'خطتك الحالية', upgrade: 'ترقية', payTitle: 'دفع تجريبي', payNote: 'للعرض فقط. لا تدخل بطاقة حقيقية. لن يتم خصم أي مبلغ.', cardNo: 'رقم البطاقة', pay: 'ادفع (محاكاة)', paid: 'تمت الترقية (محاكاة)',
+  f_track: 'تتبع المشتريات', f_calc: 'حاسبة الحماية', f_claims2: 'مطالبتان', f_claimsU: 'مطالبات غير محدودة', f_ai5: '5 رسائل مساعد يومياً', f_aiU: 'مساعد غير محدود', f_acad: 'أكاديمية مجانية', f_save: 'وفّر 6 د.ك مقارنة بالشهري',
+  demoBanner: 'وضع تجريبي: البيانات تبقى على جهازك.', back: 'رجوع', loading: 'جاري التحميل…', error: 'حدث خطأ', lang: 'English',
+}
+export const dict: Record<Lang, Record<string, string>> = { en, ar }
