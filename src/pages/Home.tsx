@@ -1,4 +1,5 @@
 import { useApp } from '../context'
+import { Icon } from '../components/Icon'
 import { Stat, Sim } from '../components/ui'
 import { fmt, isActive, stageKey, fraction } from '../shipment'
 import type { Data } from '../App'
@@ -8,17 +9,16 @@ export default function Home({ d, go }: { d: Data; go: (t: string) => void }) {
   const total = d.purchases.reduce((s, p) => s + p.amount, 0)
   const name = mode === 'user' ? email.split('@')[0] : ''
   return (
-    <div className="space-y-4">
-      <div className="rounded-2xl bg-brand text-white p-5"><p className="opacity-80 text-sm">{tr('hello')} {name} 👋</p><p className="text-xl font-bold mt-1">{tr('tagline')}</p></div>
-      <div className="grid grid-cols-2 gap-3">
-        <Stat icon="🛍️" label={tr('purchases')} value={d.purchases.length} />
-        <Stat icon="🚚" label={tr('shipments')} value={active.length} />
-        <Stat icon="📄" label={tr('claims')} value={d.claims.length} />
-        <Stat icon="💰" label={tr('spent')} value={<>{fmt(total)} <span className="text-xs">{tr('kwd')}</span></>} />
+    <div className="home-layout space-y-5">
+      <div className="welcome-row"><div><p className="text-sm text-slate-500">MAHSOUB</p><h1>{tr('hello')}{name ? `, ${name}` : ""}</h1></div><button className="btn" onClick={() => go("track")}><Icon name="plus" size={18}/>{tr("addPurchase")}</button></div><div className="balance-card"><div className="balance-top"><span>{tr("spent")}</span><Icon name="wallet" size={25}/></div><div className="balance-value">{fmt(total)} <small>{tr("kwd")}</small></div><p>{tr("tagline")}</p></div>
+      <div className="stats-grid">
+        <Stat icon="bag" label={tr('purchases')} value={d.purchases.length} />
+        <Stat icon="truck" label={tr('shipments')} value={active.length} />
+        <Stat icon="claim" label={tr('claims')} value={d.claims.length} />
       </div>
-      <div className="grid grid-cols-3 gap-3 text-center text-sm font-semibold">
-        {[['track', '➕', 'addPurchase'], ['protect', '🛡️', 'calc'], ['academy', '🎓', 'academy']].map(([t, i, k]) => (
-          <button key={t} className="card py-4 active:scale-95 transition" onClick={() => go(t)}><div className="text-2xl">{i}</div><div className="mt-1 text-brand text-xs">{tr(k)}</div></button>
+      <div className="quick-grid">
+        {[['track', 'track', 'track'], ['protect', 'protect', 'calc'], ['ai', 'ai', 'ai'], ['academy', 'academy', 'academy']].map(([t, i, k]) => (
+          <button key={t} className="quick-action" onClick={() => go(t)}><span className="icon-tile"><Icon name={i}/></span><span>{tr(k)}</span></button>
         ))}
       </div>
       <div className="card space-y-3">

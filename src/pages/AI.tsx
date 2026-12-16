@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon'
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../context'
 import type { Data } from '../App'
@@ -23,9 +24,9 @@ export default function AI({ d, go }: { d: Data; go: (t: string) => void }) {
   }
   const chips = lang === 'ar' ? ['وش حقوقي لو وصلني منتج تالف؟', 'كيف أتأكد أن المتجر آمن؟', 'كيف أقدم شكوى؟'] : ['My item arrived damaged. What are my rights?', 'How do I know a store is safe?', 'How do I file a complaint?']
   return (
-    <div className="flex flex-col h-[calc(100vh-11rem)]">
-      <h1 className="text-xl font-bold mb-2">🤖 {tr('ai')}</h1>
-      <div className="flex-1 overflow-auto space-y-2 pb-2">
+    <div className="ai-layout">
+      <h1 className="text-xl font-bold mb-2"><Icon name="ai" size={20} /> {tr('ai')}</h1>
+      <div className="ai-messages space-y-3">
         {msgs.length === 0 && <><div className="card text-sm">{tr('aiHello')}</div><div className="flex flex-wrap gap-2">{chips.map(c => <button key={c} className="text-xs bg-white border border-blue-200 text-brand rounded-full px-3 py-2" onClick={() => setQ(c)}>{c}</button>)}</div></>}
         {msgs.map((m, i) => <div key={i} className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm whitespace-pre-wrap ${m.role === 'user' ? 'bg-brand text-white ms-auto' : 'bg-white border border-blue-100'}`}>{m.content}</div>)}
         {busy && <div className="bg-white rounded-2xl px-4 py-3 text-sm w-16 border border-blue-100">…</div>}
@@ -33,7 +34,7 @@ export default function AI({ d, go }: { d: Data; go: (t: string) => void }) {
       </div>
       {note && <p className="text-sm text-amber-700">{note} <button className="underline font-semibold" onClick={() => go('plans')}>{tr('upgrade')}</button></p>}
       <p className="text-[11px] text-slate-500 mb-1">{tr('aiNote')}</p>
-      <div className="flex gap-2"><input className="inp" value={q} placeholder={tr('askAI')} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && send()} /><button className="btn" disabled={busy} onClick={send}>➤</button></div>
+      <div className="ai-composer"><input className="inp" value={q} placeholder={tr('askAI')} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && send()} /><button className="btn" disabled={busy || !q.trim()} aria-label={tr("send")} onClick={send}><Icon name="send" size={20} /></button></div>
     </div>
   )
 }

@@ -15,9 +15,9 @@ export default function Auth({ openAcademy }: { openAcademy: () => void }) {
     else if (reg && !r.data.session) setMsg(tr('checkEmail'))
   }
   return (
-    <div className="min-h-full flex flex-col items-center justify-center p-6 gap-6 max-w-md mx-auto">
+    <div className="auth-layout">
       <button className="self-end text-sm font-semibold text-brand" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>{tr('lang')}</button>
-      <Logo size={68} />
+      <Logo size={64} />
       <div className="text-center"><p className="text-slate-600 mt-2">{tr('tagline')}</p></div>
       <div className="card w-full space-y-3">
         <Field label={tr('email')}><input className="inp" type="email" value={email} onChange={e => setEmail(e.target.value)} dir="ltr" /></Field>

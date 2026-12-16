@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon'
 import { useState } from 'react'
 import { useApp } from '../context'
 import { Modal, Sim } from '../components/ui'
@@ -14,7 +15,7 @@ export default function Plans({ d, back }: { d: Data; back: () => void }) {
   async function doPay() { setBusy(true); await new Promise(r => setTimeout(r, 1200)); await store!.setPlan(pay!); d.refresh(); setBusy(false); setOk(true) }
   const close = () => { setPay(null); setOk(false); setCard('') }
   return (
-    <div className="space-y-3"><button className="text-brand font-semibold" onClick={back}>← {tr('back')}</button><div className="flex justify-between"><h1 className="text-xl font-bold">💎 {tr('plans')}</h1><Sim /></div>
+    <div className="space-y-3"><button className="text-brand font-semibold" onClick={back}>← {tr('back')}</button><div className="flex justify-between"><h1 className="text-xl font-bold"><Icon name="member" size={20} /> {tr('plans')}</h1><Sim /></div>
       {PLANS.map(p => (
         <div key={p.id} className={`card space-y-2 ${d.plan === p.id ? 'border-2 !border-brand' : ''}`}>
           <div className="flex justify-between items-baseline"><h2 className="font-bold text-lg">{tr(p.id === 'free' ? 'free' : p.id)}</h2><div><span className="text-2xl font-bold text-brand">{p.price}</span> <span className="text-xs text-slate-500">{tr(p.unit)}</span></div></div>
@@ -22,7 +23,7 @@ export default function Plans({ d, back }: { d: Data; back: () => void }) {
           {d.plan === p.id ? <div className="text-center text-sm font-bold text-brand">{tr('current')}</div> : p.id !== 'free' && <button className="btn w-full" onClick={() => setPay(p.id)}>{tr('upgrade')}</button>}
         </div>
       ))}
-      {pay && <Modal onClose={close}>{ok ? <div className="text-center space-y-3"><div className="text-5xl">✅</div><p className="font-semibold">{tr('paid')}</p><button className="btn w-full" onClick={close}>{tr('back')}</button></div> :
+      {pay && <Modal onClose={close}>{ok ? <div className="text-center space-y-3"><div className="text-5xl"><Icon name="check" size={20} /></div><p className="font-semibold">{tr('paid')}</p><button className="btn w-full" onClick={close}>{tr('back')}</button></div> :
         <div className="space-y-3"><h2 className="font-bold text-lg">{tr('payTitle')} <Sim /></h2><p className="text-sm text-amber-700">{tr('payNote')}</p>
           <input className="inp" dir="ltr" inputMode="numeric" placeholder={tr('cardNo')} value={card} onChange={e => setCard(e.target.value.replace(/\D/g, '').slice(0, 16))} />
           <button className="btn w-full" disabled={busy} onClick={doPay}>{busy ? tr('loading') : `${tr('pay')} · ${pay === 'plus' ? '1.500' : '12.000'} ${tr('kwd')}`}</button></div>}</Modal>}
